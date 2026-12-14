@@ -75,7 +75,7 @@ def brydges_formula(system: pureState, nu, nm):
 
 if __name__ == "__main__":
     n = 4
-    output_base = f"analytical_solution/results/{n}q"
+    output_base = f"analytical_solution/results-fixed/{n}q"
     os.makedirs(output_base, exist_ok=True)
 
     coeff_matrix = np.power(-0.5, calculate_hamming_matrix(int(n/2)), dtype=np.float64)
@@ -112,7 +112,11 @@ if __name__ == "__main__":
                 prob_vec = spliced_results.mean(axis = 1)
                 purities = []
                 for r in range(prob_vec.shape[0]):
-                    purity = (2**(int(n/2)))*np.sum(np.multiply(coeff_matrix, np.outer(prob_vec[r], prob_vec[r])))
+
+                    pair_mat = (np.outer(prob_vec[r], prob_vec[r]) - np.diag(prob_vec[r])) / (n * (n - 1))
+                    purity = 2**int(n/2) * np.sum(coeff_matrix * pair_mat)
+
+                    # purity = (2**(int(n/2)))*np.sum(np.multiply(coeff_matrix, np.outer(prob_vec[r], prob_vec[r]) - np.diag))
                     purities.append(purity)
                 
                 preds_spliced.append(-np.log2(np.mean(purities)))
