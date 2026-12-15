@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from utils import pauli_basis
-from pure_states import pureState
+from renyi2_prediction_ml.quantumSystem.utils import pauli_basis
+from renyi2_prediction_ml.quantumSystem.pure_states import pureState
 
 def plot_bloch_sphere(bloch_vectors):
     """ Helper function to plot vectors on a sphere."""

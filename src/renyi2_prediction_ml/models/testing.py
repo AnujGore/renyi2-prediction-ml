@@ -1,5 +1,5 @@
 import jax.numpy as jnp
-from utils import eval_step_UnitaryMLP, eval_step_attention
+from renyi2_prediction_ml.models.utils import eval_step_UnitaryMLP, eval_step_attention
 import jax
 
 
@@ -24,10 +24,10 @@ def test_model(best_state, test_dataset, model_type):
         elif model_type == "stella":
             test_metric = eval_step_attention(state, test_batch)
             
-        test_loss = test_metric["loss"]
+        test_loss = test_metric["loss"]             # type: ignore
         test_losses.append(test_loss)
-        target_vals.append(test_metric["target"])
-        predicted_vals.append(test_metric["preds"])
+        target_vals.append(test_metric["target"])   # type: ignore
+        predicted_vals.append(test_metric["preds"]) # type: ignore
 
     test_loss = sum(test_losses)/len(test_losses)
 

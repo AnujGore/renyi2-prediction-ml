@@ -1,7 +1,7 @@
-from models.networks import *
-from models.utils import *
-from models.testing import test_model
-from quantumSystem.generateData import generateDataset
+from renyi2_prediction_ml.models.networks import *
+from renyi2_prediction_ml.models.utils import *
+from renyi2_prediction_ml.models.testing import test_model
+from renyi2_prediction_ml.quantumSystem.generateData import generateDataset
 
 from torch.utils.data import DataLoader
 import torch
@@ -45,12 +45,12 @@ if __name__ == "__main__":
     elif model_type == "stella":
         output_base = f"models/outputs/{n}q/outputs_attention"
 
-    os.makedirs(output_base, exist_ok=True)
+    os.makedirs(output_base, exist_ok=True) # type: ignore
 
     _, _, _, _, unitaries, probs, renyi = load_or_generate_dataset(n, n_systems, n_copies, n_shots, generateDataset, f"models/outputs/{n}q/training_data")
 
     if n != 4:
-        probs = probs.sum(axis=2) / n_shots
+        probs = probs.sum(axis=2) / n_shots # type: ignore
 
     dataset = SystemDataset(unitaries, probs, renyi)
     
@@ -81,11 +81,11 @@ if __name__ == "__main__":
         hidden_layers = hidden_layers_4q
 
     if model_type == "MLP":
-        model = UnitaryMLP(unitary_dim=unitary_dim, outcome_dim=outcome_dim, embedding_hidden_dim=embedding_hidden_dim, hidden_layers=hidden_layers, output_dim=1)
-        state = create_state_UnitaryMLP(rng, model, learning_rate_MLP, (batch_size, n_copies, unitary_dim), (batch_size, n_copies, outcome_dim), num_epochs, device=device)
+        model = UnitaryMLP(unitary_dim=unitary_dim, outcome_dim=outcome_dim, embedding_hidden_dim=embedding_hidden_dim, hidden_layers=hidden_layers, output_dim=1) # type: ignore
+        state = create_state_UnitaryMLP(rng, model, learning_rate_MLP, (batch_size, n_copies, unitary_dim), (batch_size, n_copies, outcome_dim), num_epochs, device=device)# type: ignore
 
     elif model_type == "stella": 
-        model = UnitaryAttention(unitary_dim=unitary_dim, outcome_dim=outcome_dim, embedding_hidden_dim=embedding_hidden_dim, hidden_layers=hidden_layers, output_dim=1)
+        model = UnitaryAttention(unitary_dim=unitary_dim, outcome_dim=outcome_dim, embedding_hidden_dim=embedding_hidden_dim, hidden_layers=hidden_layers, output_dim=1) # type: ignore
         state = create_state_attention(rng, model, learning_rate=learning_rate_stella, 
                                     unitary_shape=(batch_size, n_copies, unitary_dim), 
                                     outcome_shape=(batch_size, n_copies, outcome_dim), 
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     
     del rng
 
-    print("Parameter Count: ", sum(x.size for x in jax.tree_util.tree_leaves(state.params)))
+    print("Parameter Count: ", sum(x.size for x in jax.tree_util.tree_leaves(state.params))) # type: ignore
 
     start_time = time.time()
 
@@ -111,14 +111,14 @@ if __name__ == "__main__":
             }
 
             if model_type == "MLP":
-                state = train_step_UnitaryMLP(state, this_batch)
+                state = train_step_UnitaryMLP(state, this_batch) # type: ignore
                 train_metrics = eval_step_UnitaryMLP(state, this_batch)
 
             elif model_type == "stella":
-                state = train_step_attention(state, this_batch)
+                state = train_step_attention(state, this_batch)# type: ignore
                 train_metrics = eval_step_attention(state, this_batch)
 
-            train_losses.append(train_metrics["loss"])
+            train_losses.append(train_metrics["loss"])# type: ignore
         
         train_loss = sum(train_losses)/len(train_losses)
 
@@ -135,10 +135,10 @@ if __name__ == "__main__":
                     "renyi": jnp.asarray(eval_renyi_batch_jax)
                 }
                 if model_type == "MLP":
-                    eval_metric = eval_step_UnitaryMLP(state, eval_batch)
+                    eval_metric = eval_step_UnitaryMLP(state, eval_batch)# type: ignore
                 elif model_type == "stella":
-                    eval_metric = eval_step_attention(state, eval_batch)
-                eval_losses.append(eval_metric["loss"])
+                    eval_metric = eval_step_attention(state, eval_batch)# type: ignore
+                eval_losses.append(eval_metric["loss"])# type: ignore
 
             eval_loss = sum(eval_losses)/len(eval_losses)
 
@@ -148,9 +148,9 @@ if __name__ == "__main__":
                 metrics_history["train_loss"].append(float(train_loss))
                 metrics_history["eval_loss"].append(float(eval_loss))
 
-        if eval_loss < best_loss:
-            best_loss = eval_loss
-            best_state = state
+        if eval_loss < best_loss:# type: ignore
+            best_loss = eval_loss# type: ignore
+            best_state = state# type: ignore
         
         else:
             patience_counter += 1
@@ -160,8 +160,8 @@ if __name__ == "__main__":
 
     training_end = time.time()
 
-    np.savetxt(f"{output_base}/training_loss", metrics_history["train_loss"])
-    np.savetxt(f"{output_base}/eval_loss", metrics_history["eval_loss"])
+    np.savetxt(f"{output_base}/training_loss", metrics_history["train_loss"])                                           # type: ignore
+    np.savetxt(f"{output_base}/eval_loss", metrics_history["eval_loss"])                                                # type: ignore
 
     #Testing
     console.rule(f"[bold blue]Evaluating over unitaries and shots")
@@ -178,13 +178,13 @@ if __name__ == "__main__":
             
             this_test_unitaries = test_unitaries[:, :u, :]
             this_test_probs = test_probs[:, :u, :shot, :]
-            this_test_probs = this_test_probs.sum(axis = 2)/shot
+            this_test_probs = this_test_probs.sum(axis = 2)/shot                                                    # type: ignore
 
             for repeat in range(repeats_per_shot):
                 test_dataset = SystemDataset(this_test_unitaries, this_test_probs, test_renyi)
                 test_dataloader = DataLoader(test_dataset, batch_size, shuffle=False)
 
-                test_loss, predicted_vals, target_vals = test_model(best_state, test_dataloader, model_type)
+                test_loss, predicted_vals, target_vals = test_model(best_state, test_dataloader, model_type)        # type: ignore
                 losses.append(test_loss)
 
                 pred_flat = np.concatenate([x.ravel() for x in predicted_vals])
@@ -193,8 +193,8 @@ if __name__ == "__main__":
                 angles.append(analyze_prediction_vs_true(pred_flat, true_flat))
 
                 if repeat == 0:  # Save predictions only once per shot
-                    np.savetxt(f"{output_base}/{shot}shot_{u}unitary_predicted.txt", pred_flat)
-                    np.savetxt(f"{output_base}/{shot}shot_{u}unitary_true.txt", true_flat)
+                    np.savetxt(f"{output_base}/{shot}shot_{u}unitary_predicted.txt", pred_flat)                     # type: ignore
+                    np.savetxt(f"{output_base}/{shot}shot_{u}unitary_true.txt", true_flat)                          # type: ignore
         
             # Mean/std over repeats for this shot count
             mean_loss = np.mean(losses)
@@ -213,11 +213,11 @@ if __name__ == "__main__":
 
     # Save full results
     loss_stats = np.array(loss_stats)
-    np.savetxt(f"{output_base}/testing_loss.txt", loss_stats)
+    np.savetxt(f"{output_base}/testing_loss.txt", loss_stats)                                                       # type: ignore
 
     print(f"Training completed in {training_end - start_time:.2f} seconds.")
 
     if model_type == "stella":
-        np.savetxt(f"{output_base}/attention_matrix", state.mutable_state)
+        np.savetxt(f"{output_base}/attention_matrix", state.mutable_state)                                          # type: ignore
 
 
