@@ -74,13 +74,13 @@ def brydges_formula(system: pureState, nu, nm):
 
 
 if __name__ == "__main__":
-    n = 4
-    output_base = f"src/renyi2_prediction_ml/analytical_solution/results/{n}q"
+    n = 2
+    output_base = f"src/renyi2_prediction_ml/analytical_solution/results-fixed/{n}q"
     os.makedirs(output_base, exist_ok=True)
 
     coeff_matrix = np.power(-0.5, calculate_hamming_matrix(int(n/2)), dtype=np.float64)
 
-    nu_max = 500
+    nu_max = 100
     nm_max = 200
     n_samples = 1000
 
@@ -113,17 +113,25 @@ if __name__ == "__main__":
                 purities = []
                 for r in range(prob_vec.shape[0]):
 
-                    # pair_mat = (np.outer(prob_vec[r], prob_vec[r]) - np.diag(prob_vec[r])) / (n * (n - 1))
-                    # purity = 2**int(n/2) * np.sum(coeff_matrix * pair_mat)
+                    # pair_mat = (np.multiply(np.outer(prob_vec[r], prob_vec[r]), 0.5*np.eye(prob_vec.shape[-1]))) / (n * (n - 1))
+                    pair_mat = np.outer(prob_vec[r], prob_vec[r]) / (n * (n - 1))
+                    purity = 2**int(n/2) * np.sum(coeff_matrix * pair_mat)
 
-                    purity = (2**(int(n/2)))*np.sum(np.multiply(coeff_matrix, np.outer(prob_vec[r], prob_vec[r])))
+                    # purity = (2**(int(n/2)))*np.sum(np.multiply(coeff_matrix, np.outer(prob_vec[r], prob_vec[r])))
                     purities.append(purity)
-                
-                preds_spliced.append(-np.log2(np.mean(purities)))
+
+                ent = -np.log2(np.mean(purities))
+
+                if np.isnan(ent):
+                    print(ent)
+
+                preds_spliced.append(ent)
+
+            np.savetxt(f"{output_base}/{shot}shot_{u}unitary_predicted.txt", preds_spliced)
+            np.savetxt(f"{output_base}/{shot}shot_{u}unitary_true.txt", trues)
 
             diff = np.abs(np.array(preds_spliced) - np.array(trues))
 
             loss.append([shot, u, np.mean(diff), np.std(diff)])
-
     
     np.savetxt(f"{output_base}/testing_loss.txt", loss)
